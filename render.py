@@ -12,12 +12,12 @@ def text(d,xy,s,size=48,fill=INK): d.text(xy,s,font=font(size),fill=fill,stroke_
 def rounded(d,box,fill,r=30,outline=None,width=1): d.rounded_rectangle(box,radius=r,fill=fill,outline=outline,width=width)
 def center(d,y,s,size=68,fill=INK):
     f=font(size); b=d.textbbox((0,0),s,font=f); d.text(((W-(b[2]-b[0]))/2,y),s,font=f,fill=fill)
-def scene(i,clean=False):
+def scene(i,clean=False,branded_clean=False):
     im=Image.new('RGB',(W,H),WHITE); d=ImageDraw.Draw(im)
     d.rectangle((0,0,W,287),fill=INK); d.rectangle((0,1633,W,H),fill=INK)
     d.ellipse((-150,300,180,630),fill=PALE); d.ellipse((900,1300,1190,1590),fill=PALE)
     if i==5:
-        if not clean:
+        if not clean or branded_clean:
             logo=Image.open(ROOT/'media-kit/FLN LOGO - WEB/FLN_LOGO_WEB.png').convert('RGBA')
             logo.thumbnail((780,250)); im.paste(logo,((W-logo.width)//2,790),logo); d=ImageDraw.Draw(im)
             center(d,1100,'freelancer.com',64)
@@ -50,16 +50,16 @@ def scene(i,clean=False):
         d.ellipse((390,795,690,1095),fill=BLUE); d.line((465,945,520,1000,625,880),fill=WHITE,width=22)
     return im
 
-def build(clean):
-    target=ROOT/('entry_clean_preview.mp4' if clean else 'entry_preview.mp4')
-    folder=ROOT/('frames_clean' if clean else 'frames'); folder.mkdir(exist_ok=True)
+def build(clean, branded_clean=False):
+    target=ROOT/('entry_clean_branded.mp4' if branded_clean else 'entry_clean.mp4' if clean else 'entry_final.mp4')
+    folder=ROOT/('frames_clean_branded' if branded_clean else 'frames_clean' if clean else 'frames'); folder.mkdir(exist_ok=True)
     durations=[2,6,7,7,2,2]
-    for i in range(6): scene(i,clean).save(folder/f'{i}.png')
+    for i in range(6): scene(i,clean,branded_clean).save(folder/f'{i}.png')
     args=[imageio_ffmpeg.get_ffmpeg_exe(),'-y']
     for i,seconds in enumerate(durations): args += ['-loop','1','-framerate','30','-t',str(seconds),'-i',str(folder/f'{i}.png')]
-    args += ['-f','lavfi','-t','26','-i','anullsrc=channel_layout=stereo:sample_rate=48000']
-    graph=''.join(f'[{i}:v]scale=1080:1920,setsar=1,fps=30,format=yuv420p[v{i}];' for i in range(6))+''.join(f'[v{i}]' for i in range(6))+'concat=n=6:v=1:a=0[v]'
-    args += ['-filter_complex',graph,'-map','[v]','-map','6:a','-c:v','libx264','-preset','veryfast','-crf','20','-c:a','aac','-ar','48000','-ac','2','-movflags','+faststart','-shortest',str(target)]
+    args += ['-i',str(ROOT/'audio/play-techno-original.mp3')]
+    graph=''.join(f"[{i}:v]zoompan=z='min(zoom+0.00015,1.035)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=30,setsar=1,format=yuv420p[v{i}];" for i in range(6))+''.join(f'[v{i}]' for i in range(6))+'concat=n=6:v=1:a=0[v];[6:a]atrim=duration=26,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.3,afade=t=out:st=25:d=1,volume=0.6[a]'
+    args += ['-filter_complex',graph,'-map','[v]','-map','[a]','-c:v','libx264','-preset','veryfast','-crf','20','-c:a','aac','-b:a','320k','-ar','48000','-ac','2','-movflags','+faststart','-shortest',str(target)]
     subprocess.run(args,check=True)
 if __name__=='__main__':
-    build(False); build(True)
+    build(False); build(True); build(True,True)

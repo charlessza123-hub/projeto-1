@@ -1,5 +1,7 @@
-# Freelancer MCP ad preview
+# Freelancer MCP ad
 
-AI-assisted silent preview, not a final submission. The cards are static. Licensed music, sound design, animation, an NLE project and clarification of the clean end card remain outstanding.
+Three 26-second vertical versions: `entry_final.mp4` with English text and branded end card; `entry_clean.mp4` with no text or logo; and `entry_clean_branded.mp4` without captions but with the branded end card. The two clean variants address conflicting end-card and no-text requirements.
 
-Rebuild with Python, Pillow and imageio-ffmpeg: `python render.py`. Roboto license: fonts/OFL.txt.
+These are AI-assisted graphic productions with slow zooms over illustrated cards, not live-action footage or fully animated UI sequences. The supplied official logo is proportionally resized. The original music track, license evidence and Roboto font license are included. Source `render.py` is editable; an Adobe or DaVinci native project is not included.
+
+Install Python dependencies `pillow` and `imageio-ffmpeg`, then run `python render.py`. See `audio/ATTRIBUTION.md` for music source and license.
